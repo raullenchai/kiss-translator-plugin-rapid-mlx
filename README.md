@@ -17,7 +17,7 @@ pip install rapid-mlx
 rapid-mlx serve qwen3.5-4b-4bit --host 127.0.0.1 --port 8000 --cors-origins 'chrome-extension://*'
 ```
 
-The quoted wildcard allows Chromium extension origins on builds whose `rapid-mlx serve --help` advertises pattern support. For a narrower permission, or a release without wildcard support, replace it with `--cors-origins chrome-extension://<YOUR_EXTENSION_ID>` using the ID from `chrome://extensions`. Firefox needs its actual `moz-extension://<UUID>` origin. Check your installed CLI's help; the tested CLI advertises all three extension wildcard schemes.
+The quoted wildcard (Rapid-MLX 1.0.5 or later) allows Chromium extension origins. On older releases, or for a narrower permission, use `--cors-origins chrome-extension://<YOUR_EXTENSION_ID>` with the ID from `chrome://extensions`; Firefox uses `moz-extension://*` or its exact `moz-extension://<UUID>` origin.
 
 ## Settings and capabilities
 
