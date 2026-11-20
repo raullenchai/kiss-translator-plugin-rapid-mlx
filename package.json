@@ -1,0 +1,12 @@
+{
+  "name": "kiss-translator-plugin-rapid-mlx",
+  "private": true,
+  "license": "MIT",
+  "devDependencies": {
+    "fflate": "0.8.3"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "build": "node scripts/package-plugin.cjs dist"
+  }
+}
