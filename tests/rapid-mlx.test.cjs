@@ -1,116 +1,108 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const vm = require("node:vm");
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
-const source = fs.readFileSync(
-  path.join(__dirname, "../services/chat.js"),
-  "utf8",
-);
-function fixture(streaming = false) {
-  const sandbox = { exports: {} };
-  vm.runInNewContext(source, sandbox);
-  const requests = [],
-    events = [];
-  const config = {
-    baseUrl: "http://127.0.0.1:8000/v1/",
-    model: "",
-    translationTemperature: 0,
-  };
-  const ctx = {
-    options: { streaming },
-    secrets: { ref: (key) => ({ key }) },
-    emit: async (e) => events.push(e),
-    http: {
-      request: async (r) => {
-        requests.push(r);
-        return r.method === "GET"
-          ? { body: JSON.stringify({ data: [{ id: "first-server-model" }] }) }
-          : { text: "translated" };
-      },
-      stream: async function* (r) {
-        requests.push(r);
-        yield { type: "sse", data: "chunk" };
-        yield { type: "sse", data: "[DONE]" };
-      },
-    },
-    helpers: {
-      openai: {
-        chatCompletions: {
-          buildRequest: (x) => x,
-          parseResponse: (x) => x,
-          createStreamParser: () => ({
-            push: (data) =>
-              data === "[DONE]"
-                ? []
-                : [{ type: "text.delta", text: "translated" }],
-            finish: () => ({ text: "translated" }),
-          }),
-        },
-      },
-      translation: {
-        buildMessages: (x) => x.messages,
-        parseResult: (text) => ({ items: [{ id: "a", text }] }),
-        createStreamParser: async () => ({
-          push: (text) => [{ type: "item.delta", id: "a", text }],
-          finish: () => ({ items: [{ id: "a", text: "translated" }] }),
-        }),
-      },
-      textTasks: {
-        buildMessages: (_, x) => x.messages,
-        parseResult: (_, text) => ({ text }),
-      },
-    },
-  };
-  return { api: sandbox.exports, config, ctx, requests, events };
-}
-test("discovers first model, binds optional secret by reference, disables thinking", async () => {
-  const f = fixture();
-  await f.api.chat(
-    { messages: [{ role: "user", content: "Hello" }] },
-    f.config,
-    f.ctx,
+
+const repoRoot = path.join(__dirname, "..");
+const manifestBytes = fs.readFileSync(path.join(repoRoot, "manifest.json"));
+const manifest = JSON.parse(manifestBytes.toString("utf8"));
+
+test("manifest uses single-file declarative API 3 format without legacy scripts", () => {
+  assert.equal(manifest.id, "rapid-mlx");
+  assert.equal(manifest.apiVersion, 3);
+  assert.match(manifest.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
+  assert.ok(manifestBytes.length <= 2 * 1024 * 1024);
+  assert.equal(fs.existsSync(path.join(repoRoot, "services", "chat.js")), false);
+});
+
+test("inline PNG icon is valid base64 and matches assets/logo.png", () => {
+  assert.equal(typeof manifest.icon, "object");
+  assert.equal(manifest.icon.mimeType, "image/png");
+  assert.match(manifest.icon.data, /^[A-Za-z0-9+/=]+$/);
+
+  const decoded = Buffer.from(manifest.icon.data, "base64");
+  assert.deepEqual(
+    [...decoded.subarray(0, 8)],
+    [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
   );
-  assert.equal(f.requests[0].url, "http://127.0.0.1:8000/v1/models");
-  const r = f.requests[1];
-  assert.equal(r.model, "first-server-model");
-  assert.equal(r.auth.secret.key, "apiKey");
-  assert.equal(r.enable_thinking, false);
-  assert.equal(r.chat_template_kwargs.enable_thinking, false);
-  assert.equal(r.max_tokens, 4096);
+  const logoBytes = fs.readFileSync(path.join(repoRoot, "assets", "logo.png"));
+  assert.deepEqual(decoded, logoBytes);
 });
-test("explicit model skips discovery and honors limits and translation temperature", async () => {
-  const f = fixture();
-  Object.assign(f.config, { model: "custom", maxTokens: 512 });
-  const result = await f.api.translate({ messages: [] }, f.config, f.ctx);
-  assert.equal(f.requests.length, 1);
-  assert.equal(f.requests[0].model, "custom");
-  assert.equal(f.requests[0].temperature, 0);
-  assert.equal(f.requests[0].max_tokens, 512);
-  assert.equal(result.items[0].text, "translated");
+
+test("declarative handlers disable thinking and bind translationTemperature only on translate", () => {
+  assert.equal(manifest.services.length, 1);
+  const [service] = manifest.services;
+  assert.equal(service.id, "chat-completions");
+  assert.equal(service.implementation.kind, "declarative");
+  assert.equal(service.implementation.entry, undefined);
+
+  const { rules } = service.implementation;
+  assert.equal(rules.format, "protocol");
+
+  for (const task of ["chat", "translate", "dictionary", "segmentSubtitle"]) {
+    const handler = rules.handlers[task];
+    assert.ok(handler, `Missing handler for ${task}`);
+    assert.equal(handler.protocol, "openai-chat-completions");
+    assert.equal(handler.task, task);
+    assert.deepEqual(handler.request.baseUrl, { $ref: "config.baseUrl" });
+    assert.deepEqual(handler.request.model, { $ref: "config.model" });
+    assert.deepEqual(handler.request.auth, {
+      type: "bearer",
+      secret: { $secret: "apiKey" },
+    });
+    assert.equal(handler.request.parameters.enable_thinking, false);
+    assert.deepEqual(handler.request.parameters.chat_template_kwargs, {
+      enable_thinking: false,
+    });
+    assert.deepEqual(handler.request.parameters.max_tokens, {
+      $ref: "config.maxTokens",
+      omitIfEmpty: true,
+    });
+
+    if (task === "translate") {
+      assert.deepEqual(handler.request.parameters.temperature, {
+        $ref: "config.translationTemperature",
+        omitIfEmpty: true,
+      });
+    } else {
+      assert.equal(handler.request.parameters.temperature, undefined);
+    }
+  }
 });
-test("streaming translation emits items and returns the complete result", async () => {
-  const f = fixture(true);
-  const result = await f.api.translate({ messages: [] }, f.config, f.ctx);
-  assert.equal(f.requests[1].stream, true);
-  assert.equal(f.events[0].type, "item.delta");
-  assert.equal(result.items[0].text, "translated");
+
+test("settings require explicit model ID while keeping apiKey optional", () => {
+  const sharedByKey = new Map(manifest.sharedSettings.map((s) => [s.key, s]));
+  assert.equal(sharedByKey.get("baseUrl").defaultValue, "http://127.0.0.1:8000/v1");
+  assert.equal(sharedByKey.get("apiKey").isSecret, true);
+  assert.equal(sharedByKey.get("apiKey").required, false);
+
+  const [service] = manifest.services;
+  const byKey = new Map(service.settings.map((s) => [s.key, s]));
+  assert.equal(byKey.get("model").required, true);
+  assert.equal(byKey.get("model").defaultValue, "qwen3.5-4b-4bit");
+  assert.deepEqual(byKey.get("translationTemperature").visibleForCapabilities, [
+    "translate",
+  ]);
+  assert.equal(byKey.get("maxTokens").defaultValue, 4096);
 });
-test("chat and dictionary stream; subtitles require complete mode", async () => {
-  const f = fixture(true);
-  await f.api.chat({ messages: [] }, f.config, f.ctx);
-  await f.api.dictionary({ messages: [] }, f.config, f.ctx);
-  assert.equal(f.events.length, 2);
-  await assert.rejects(
-    f.api.segmentSubtitle({ messages: [] }, f.config, f.ctx),
-    /complete response/,
-  );
-});
-test("empty server catalog fails before completion", async () => {
-  const f = fixture();
-  f.ctx.http.request = async () => ({ body: '{"data":[]}' });
-  await assert.rejects(
-    f.api.chat({ messages: [] }, f.config, f.ctx),
-    /No models/,
-  );
+
+test("package-plugin.cjs validates and outputs a single-file JSON package", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rapid-mlx-pkg-"));
+  try {
+    const out = execFileSync(
+      process.execPath,
+      [path.join(repoRoot, "scripts", "package-plugin.cjs"), tmpDir],
+      { encoding: "utf8" },
+    ).trim();
+    assert.equal(out, manifest.version);
+
+    const builtPath = path.join(tmpDir, `${manifest.id}-${manifest.version}.json`);
+    assert.ok(fs.existsSync(builtPath));
+    const built = JSON.parse(fs.readFileSync(builtPath, "utf8"));
+    assert.deepEqual(built, manifest);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
