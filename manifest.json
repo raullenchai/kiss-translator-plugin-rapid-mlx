@@ -1,13 +1,20 @@
 {
   "id": "rapid-mlx",
   "name": "Rapid-MLX",
-  "version": "1.0.0",
-  "apiVersion": 1,
-  "icon": "assets/logo.png",
+  "version": "2.0.0",
+  "apiVersion": 3,
+  "icon": {
+    "mimeType": "image/png",
+    "data": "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"
+  },
   "description": "Local translation and AI text tasks with Rapid-MLX on Apple Silicon.",
   "permissions": {
-    "network": ["http://127.0.0.1:8000"],
-    "endpointFields": ["baseUrl"]
+    "network": [
+      "http://127.0.0.1:8000"
+    ],
+    "endpointFields": [
+      "baseUrl"
+    ]
   },
   "sharedSettings": [
     {
@@ -30,38 +37,171 @@
       "id": "chat-completions",
       "name": "Chat and translation",
       "implementation": {
-        "kind": "script",
-        "entry": "services/chat.js"
+        "kind": "declarative",
+        "rules": {
+          "format": "protocol",
+          "handlers": {
+            "chat": {
+              "protocol": "openai-chat-completions",
+              "task": "chat",
+              "request": {
+                "baseUrl": {
+                  "$ref": "config.baseUrl"
+                },
+                "model": {
+                  "$ref": "config.model"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "secret": {
+                    "$secret": "apiKey"
+                  }
+                },
+                "parameters": {
+                  "enable_thinking": false,
+                  "chat_template_kwargs": {
+                    "enable_thinking": false
+                  },
+                  "max_tokens": {
+                    "$ref": "config.maxTokens",
+                    "omitIfEmpty": true
+                  }
+                }
+              }
+            },
+            "translate": {
+              "protocol": "openai-chat-completions",
+              "task": "translate",
+              "request": {
+                "baseUrl": {
+                  "$ref": "config.baseUrl"
+                },
+                "model": {
+                  "$ref": "config.model"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "secret": {
+                    "$secret": "apiKey"
+                  }
+                },
+                "parameters": {
+                  "enable_thinking": false,
+                  "chat_template_kwargs": {
+                    "enable_thinking": false
+                  },
+                  "max_tokens": {
+                    "$ref": "config.maxTokens",
+                    "omitIfEmpty": true
+                  },
+                  "temperature": {
+                    "$ref": "config.translationTemperature",
+                    "omitIfEmpty": true
+                  }
+                }
+              }
+            },
+            "dictionary": {
+              "protocol": "openai-chat-completions",
+              "task": "dictionary",
+              "request": {
+                "baseUrl": {
+                  "$ref": "config.baseUrl"
+                },
+                "model": {
+                  "$ref": "config.model"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "secret": {
+                    "$secret": "apiKey"
+                  }
+                },
+                "parameters": {
+                  "enable_thinking": false,
+                  "chat_template_kwargs": {
+                    "enable_thinking": false
+                  },
+                  "max_tokens": {
+                    "$ref": "config.maxTokens",
+                    "omitIfEmpty": true
+                  }
+                }
+              }
+            },
+            "segmentSubtitle": {
+              "protocol": "openai-chat-completions",
+              "task": "segmentSubtitle",
+              "request": {
+                "baseUrl": {
+                  "$ref": "config.baseUrl"
+                },
+                "model": {
+                  "$ref": "config.model"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "secret": {
+                    "$secret": "apiKey"
+                  }
+                },
+                "parameters": {
+                  "enable_thinking": false,
+                  "chat_template_kwargs": {
+                    "enable_thinking": false
+                  },
+                  "max_tokens": {
+                    "$ref": "config.maxTokens",
+                    "omitIfEmpty": true
+                  }
+                }
+              }
+            }
+          }
+        }
       },
       "capabilities": {
         "chat": {
           "handler": "chat",
-          "inputModalities": ["text"],
-          "outputModes": ["complete", "stream"]
+          "inputModalities": [
+            "text"
+          ],
+          "outputModes": [
+            "complete",
+            "stream"
+          ]
         },
         "translate": {
           "handler": "translate",
           "batch": {
             "supported": true
           },
-          "outputModes": ["complete", "stream"]
+          "outputModes": [
+            "complete",
+            "stream"
+          ]
         },
         "dictionary": {
           "handler": "dictionary",
-          "outputModes": ["complete", "stream"]
+          "outputModes": [
+            "complete",
+            "stream"
+          ]
         },
         "segmentSubtitle": {
           "handler": "segmentSubtitle",
-          "outputModes": ["complete"]
+          "outputModes": [
+            "complete"
+          ]
         }
       },
       "settings": [
         {
           "key": "model",
-          "label": "Model ID (blank: first server model)",
+          "label": "Model ID",
           "type": "text",
           "defaultValue": "qwen3.5-4b-4bit",
-          "required": false
+          "required": true
         },
         {
           "key": "translationTemperature",
@@ -70,7 +210,9 @@
           "defaultValue": 0,
           "min": 0,
           "max": 2,
-          "visibleForCapabilities": ["translate"]
+          "visibleForCapabilities": [
+            "translate"
+          ]
         },
         {
           "key": "maxTokens",
